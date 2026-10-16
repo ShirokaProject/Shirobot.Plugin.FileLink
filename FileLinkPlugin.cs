@@ -18,7 +18,7 @@ namespace ShiroBot.Plugin.FileLink;
     Description = "用于群聊获取文件直链 / 保存直链到群内",
     Author = "greepar",
     Category = PluginCategory.Utility,
-    Version = "1.2.1",
+    Version = "1.2.2",
     GithubRepo = "ShirokaProject/Shirobot.Plugin.FileLink",
     IsPluginSingleFile = true,
     SharedAssemblies = "ShiroBot.Model.QQ;ShiroBot.Model.Discord;ShiroBot.Model.Telegram")]
@@ -231,7 +231,7 @@ public sealed class FileLinkPlugin : PluginBase<PluginConfig>
                 {
                     var file = result[0];
                     var url = await fileApi.GetGroupFileDownloadUrlAsync(groupId, file.FileId);
-                    await Context.Message.ReplyAsync(message, $"找到文件:\n{file.FileName}\n下载链接: {url}");
+                    await Context.Message.ReplyAsync(message, $"找到文件:\n{file.FileName}\n下载链接: {url}{file.FileName}");
                     return;
                 }
                 default:
@@ -259,7 +259,7 @@ public sealed class FileLinkPlugin : PluginBase<PluginConfig>
                             try
                             {
                                 var url = await fileApi.GetGroupFileDownloadUrlAsync(groupId, file.FileId);
-                                await Context.Message.ReplyAsync(replyMessage, $"文件:\n{file.FileName}\n下载链接: {url}");
+                                await Context.Message.ReplyAsync(replyMessage, $"文件:\n{file.FileName}\n下载链接: {url}{file.FileName}");
                             }
                             finally
                             {
@@ -273,6 +273,13 @@ public sealed class FileLinkPlugin : PluginBase<PluginConfig>
                     }, false);
                     lock (_replySubscriptionsLock)
                     {
+                        var now = DateTimeOffset.UtcNow;
+                        _replySubscriptions.RemoveWhere(existing =>
+                        {
+                            if (existing.ExpiresAt is not { } expires || expires > now) return false;
+                            existing.Dispose();
+                            return true;
+                        });
                         _replySubscriptions.Add(subscription);
                     }
                     return;
@@ -290,11 +297,16 @@ public sealed class FileLinkPlugin : PluginBase<PluginConfig>
         async Task CollectFilesAsync(string parentFolderId)
         {
             var response = await fileApi.GetGroupFilesAsync(groupId, parentFolderId);
-            files.AddRange(response.Files);
+            foreach (var file in response.Files)
+            {
+                if (file.FileName.Contains(name, StringComparison.OrdinalIgnoreCase)) files.Add(file);
+                if (files.Count > 60) return;
+            }
 
             foreach (var folder in response.Folders)
             {
                 await CollectFilesAsync(folder.FolderId);
+                if (files.Count > 60) return;
             }
         }
     }
