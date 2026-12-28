@@ -15,10 +15,11 @@ using ShiroBot.SDK.Plugin;
 namespace ShiroBot.Plugin.FileLink;
 
 [BotPlugin(id:"FileLinkPlugin",
+    Models = [BotPlatform.QQ],
     Description = "用于群聊获取文件直链 / 保存直链到群内",
     Author = "greepar",
     Category = PluginCategory.Utility,
-    Version = "1.2.2",
+    Version = "1.2.3",
     GithubRepo = "ShirokaProject/Shirobot.Plugin.FileLink",
     IsPluginSingleFile = true,
     SharedAssemblies = "ShiroBot.Model.QQ;ShiroBot.Model.Discord;ShiroBot.Model.Telegram")]
